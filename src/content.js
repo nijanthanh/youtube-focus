@@ -44,14 +44,13 @@
     const titleEl = tile.querySelector(
       '#video-title, a.yt-lockup-metadata-view-model__title, .yt-lockup-metadata-view-model__title, h3',
     );
-    const title = (titleEl?.getAttribute('title') || titleEl?.textContent || a.getAttribute('title') || a.getAttribute('aria-label') || '').trim();
+    const title = (titleEl?.getAttribute('title') || titleEl?.textContent || '').trim();
     const channelEl = tile.querySelector(
       'ytd-channel-name #text, #channel-name #text, .yt-content-metadata-view-model__metadata-text, #channel-name',
     );
     const channel = (channelEl?.textContent || '').trim();
     if (!title) return null;
-    const img = tile.querySelector('img');
-    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: img?.src || '', href: `/watch?v=${id}` };
+    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, href: `/watch?v=${id}` };
   }
 
   function scan() {
