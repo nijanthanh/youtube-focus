@@ -15,10 +15,17 @@ export const VIDEOS = {
   ],
 };
 
+const short = (id, title) =>
+  `<ytm-shorts-lockup-view-model><a href="/shorts/${id}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a><span class="shortsLockupViewModelHostMetadataTitle">${title}</span></ytm-shorts-lockup-view-model>`;
+export const SHORTS = [['shortGOOD01', 'Kubernetes pods in 60 seconds'], ['shortBAD001', 'Dance challenge goes wrong']];
+const ad = '<ytd-ad-slot-renderer><a href="/watch?v=adVIDEO0001">Sponsored: Buy ERP now</a></ytd-ad-slot-renderer>';
+
 export const searchPage = () => `<!doctype html><title>search</title>
 <ytd-masthead><div id="end"><div id="buttons"><button id="avatar">me</button></div></div></ytd-masthead>
 <ytd-search><div id="results">
+${ad}
 ${[...VIDEOS.related, ...VIDEOS.unrelated].map(([i, t, c]) => tile('ytd-video-renderer', i, t, c)).join('\n')}
+${SHORTS.map(([i, t]) => short(i, t)).join('\n')}
 </div></ytd-search>`;
 
 export const watchPage = () => `<!doctype html><title>watch</title>

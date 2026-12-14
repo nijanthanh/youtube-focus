@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { launch } from '../e2e/harness.mjs';
 import { testKey } from './key.mjs';
 
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'; // lets ctx.route intercept the service worker's Jev calls
 const key = testKey();
 fs.mkdirSync('test-results', { recursive: true });
 const { ctx, extId } = await launch();
@@ -95,5 +96,40 @@ const w = await inspect('watch page sidebar');
 await yt.screenshot({ path: 'test-results/watch.png' });
 report(w.tiles > 0 && w.seen > 0, 'sidebar tiles found and sent to Jev');
 report(w.ok.length + w.hidden.length > 0 && !w.warn, 'sidebar verdicts applied');
+
+// 6. On-topic search stays visible; ads and Shorts
+await yt.goto('https://www.youtube.com/results?search_query=kubernetes+tutorial');
+await consent(yt);
+const k = await inspect('search "kubernetes tutorial" (on-topic)');
+await yt.screenshot({ path: 'test-results/search-kubernetes.png' });
+report(k.ok.length >= 5 && k.ok.length > k.hidden.length, `on-topic search results stay visible (kept ${k.ok.length}, hidden ${k.hidden.length})`);
+console.log('  hidden on-topic query (review for false positives):', k.hidden);
+const extras = await yt.evaluate(() => {
+  const AD = 'ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-promoted-sparkles-web-renderer, ytd-promoted-video-renderer, ytd-display-ad-renderer, ytd-search-pyv-renderer, ytd-banner-promo-renderer';
+  const ads = [...document.querySelectorAll(AD)];
+  const shortLinks = [...document.querySelectorAll('a[href*="/shorts/"]')];
+  // nearest ancestor with a custom-element tag name, to learn what real Shorts tiles are called
+  const holder = (a) => { let e = a; while (e && !(e.tagName.includes('-') && /short|reel|lockup|video-renderer/i.test(e.tagName))) e = e.parentElement; return e; };
+  const tags = {};
+  for (const a of shortLinks) { const h = holder(a); const t = h ? h.tagName.toLowerCase() : 'none'; tags[t] = tags[t] || { n: 0, classified: 0 }; tags[t].n++; if (h?.dataset.yf) tags[t].classified++; }
+  return { adCount: ads.length, adsVisible: ads.filter((a) => a.offsetParent !== null).length, shortLinks: shortLinks.length, tags };
+});
+console.log('  extras:', JSON.stringify(extras));
+report(extras.adsVisible === 0, `no ad elements visible (${extras.adCount} ad elements present)`);
+const unclassified = Object.entries(extras.tags).filter(([t, v]) => v.classified === 0 && t !== 'none');
+report(unclassified.length === 0, `Shorts tiles are classified by Jev (${JSON.stringify(extras.tags)})`);
+
+// 7. Fail open on real YouTube: block Jev entirely
+await ctx.route('https://api.typesafe.ai/v1/systemone', (r) => r.abort());
+await yt.goto('https://www.youtube.com/results?search_query=python');
+await consent(yt);
+await yt.waitForTimeout(25000); // 3 retries with 1+2+4 s backoff
+const fo = await yt.evaluate(() => ({
+  hidden: document.querySelectorAll('[data-yf="hidden"]').length,
+  warn: document.getElementById('yf-warn') ? !document.getElementById('yf-warn').hidden : null,
+  visibleTiles: [...document.querySelectorAll('ytd-video-renderer')].filter((t) => t.offsetParent !== null).length,
+}));
+await yt.screenshot({ path: 'test-results/failopen.png' });
+report(fo.hidden === 0 && fo.warn === true && fo.visibleTiles > 0, `fail open with Jev blocked: ${JSON.stringify(fo)}`);
 
 await ctx.close();

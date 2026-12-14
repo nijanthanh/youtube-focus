@@ -5,8 +5,12 @@
   const BATCH_SIZE = 20;
   const MAX_PARALLEL = 3;
 
-  const TILE_SELECTOR = 'ytd-video-renderer, ytd-compact-video-renderer, yt-lockup-view-model';
-  const WATCH_ID = /[?&]v=([\w-]{11})/;
+  const TILE_SELECTOR = [
+    'ytd-video-renderer', 'ytd-compact-video-renderer', 'yt-lockup-view-model',
+    // Shorts tiles (search results and sidebar); verified against the live DOM in the live test.
+    'ytd-reel-item-renderer', 'ytm-shorts-lockup-view-model', 'ytm-shorts-lockup-view-model-v2',
+  ].join(', ');
+  const WATCH_ID = /(?:[?&]v=|\/shorts\/)([\w-]{11})/;
 
   let state = { focusOn: false, topic: null, hasKey: false };
   let epoch = 0; // bumped on each page navigation or state change; stale answers are dropped
@@ -38,11 +42,11 @@
   }
 
   function readTile(tile) {
-    const a = tile.querySelector('a[href*="/watch?v="]');
+    const a = tile.querySelector('a[href*="/watch?v="], a[href*="/shorts/"]');
     const id = a && WATCH_ID.exec(a.getAttribute('href'))?.[1];
     if (!id) return null;
     const titleEl = tile.querySelector(
-      '#video-title, a.yt-lockup-metadata-view-model__title, .yt-lockup-metadata-view-model__title, h3',
+      '#video-title, a.yt-lockup-metadata-view-model__title, .yt-lockup-metadata-view-model__title, .shortsLockupViewModelHostMetadataTitle, #video-title-link, h3',
     );
     const title = (titleEl?.getAttribute('title') || titleEl?.textContent || '').trim();
     const channelEl = tile.querySelector(
@@ -50,7 +54,7 @@
     );
     const channel = (channelEl?.textContent || '').trim();
     if (!title) return null;
-    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, href: `/watch?v=${id}` };
+    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, href: a.getAttribute('href') };
   }
 
   function scan() {
