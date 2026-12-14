@@ -69,7 +69,8 @@ await popup.reload();
 await step('Change topic re-gates youtube', async () => {
   await popup.click('#change');
   await popup.waitForFunction(() => document.getElementById('topic').hidden);
-  await yt.goto('https://www.youtube.com/'); assert.ok(yt.url().startsWith(ext('gate.html')));
+  await yt.goto('https://www.youtube.com/').catch(() => {}); // the redirect may interrupt the navigation
+  await yt.waitForURL(/gate\.html/); assert.ok(yt.url().startsWith(ext('gate.html')));
 });
 
 // Focus off removes the gate
@@ -85,7 +86,8 @@ await step('Jev outage keeps the topic gate blocked', async () => {
   await ctx.route('https://api.typesafe.ai/**', (r) => r.fulfill({ status: 400, json: {} }));
   await popup.reload(); await popup.check('#focus');
   await popup.waitForFunction(() => document.getElementById('focus').checked);
-  await yt.goto('https://www.youtube.com/');
+  await yt.goto('https://www.youtube.com/').catch(() => {});
+  await yt.waitForURL(/gate\.html/);
   await yt.fill('#topic', 'kubernetes tutorial'); await yt.click('button');
   await yt.waitForFunction(() => document.getElementById('msg').textContent.includes("Couldn't check"));
   assert.ok(yt.url().startsWith(ext('gate.html')));

@@ -3,12 +3,46 @@
   "name": "YouTube Focus",
   "version": "0.1.0",
   "description": "Keeps YouTube on-topic: state what you need it for, and Jev hides unrelated videos.",
-  "permissions": ["storage", "declarativeNetRequest", "tabs"],
-  "host_permissions": ["*://*.youtube.com/*", "https://api.typesafe.ai/*"],
-  "background": { "service_worker": "src/background.js", "type": "module" },
-  "action": { "default_title": "YouTube Focus", "default_popup": "src/popup.html" },
+  "permissions": [
+    "storage",
+    "declarativeNetRequest",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "https://api.typesafe.ai/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "YouTube Focus",
+    "default_popup": "src/popup.html"
+  },
   "options_page": "src/options.html",
   "web_accessible_resources": [
-    { "resources": ["src/gate.html"], "matches": ["<all_urls>"] }
+    {
+      "resources": [
+        "src/gate.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "src/content.js"
+      ],
+      "css": [
+        "src/content.css"
+      ],
+      "run_at": "document_start"
+    }
   ]
 }
