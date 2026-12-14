@@ -38,7 +38,8 @@
         ? document
         : document.querySelector('#secondary, ytd-watch-next-secondary-results-renderer');
     if (!scope) return [];
-    return [...scope.querySelectorAll(TILE_SELECTOR)];
+    // Outermost only: Shorts tiles nest (ytm-shorts-lockup-view-model inside ...-v2).
+    return [...scope.querySelectorAll(TILE_SELECTOR)].filter((t) => !t.parentElement?.closest(TILE_SELECTOR));
   }
 
   function readTile(tile) {
@@ -75,6 +76,16 @@
     if (queue.length) timer = setTimeout(flush, DEBOUNCE_MS);
   }
 
+  const SHELF_SELECTOR = 'grid-shelf-view-model, ytd-reel-shelf-renderer, ytd-shelf-renderer';
+
+  // A shelf (for example the Shorts shelf) whose tiles are all hidden is hidden too, header included.
+  function collapseShelves() {
+    for (const shelf of document.querySelectorAll(SHELF_SELECTOR)) {
+      const tiles = [...shelf.querySelectorAll(TILE_SELECTOR)].filter((t) => !t.parentElement?.closest(TILE_SELECTOR));
+      if (tiles.length && tiles.every((t) => t.dataset.yf === 'hidden')) shelf.dataset.yf = 'hidden';
+    }
+  }
+
   async function runBatch(batch) {
     inflight++;
     const myEpoch = epoch;
@@ -99,6 +110,7 @@
           v.tile.dataset.yf = 'ok';
         }
       }
+      collapseShelves();
       renderIcon();
     }
     if (queue.length) flush();
