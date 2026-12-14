@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>YouTube Focus</title>
+<style>
+  body { font: 16px system-ui, sans-serif; display: grid; place-items: center; height: 100vh; margin: 0; }
+  main { width: 420px; } input { width: 100%; font-size: 16px; padding: 8px; box-sizing: border-box; }
+  button { margin-top: 8px; font-size: 16px; } #msg { margin-top: 12px; color: #b00; min-height: 1.2em; }
+</style>
+<main>
+  <h2>What do you need YouTube for?</h2>
+  <form id="f"><input id="topic" autofocus maxlength="200" placeholder="e.g. kubernetes tutorial"><button>Continue</button></form>
+  <div id="msg"></div>
+</main>
+<script src="gate.js" type="module"></script>
