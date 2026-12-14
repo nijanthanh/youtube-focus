@@ -53,6 +53,11 @@ await step('gate rejects invalid topic and stays', async () => {
   await yt.waitForFunction(() => document.getElementById('msg').textContent.includes("doesn't look like focused"));
   assert.ok(yt.url().startsWith(ext('gate.html')));
 });
+await step('gate asks for a more specific topic when Jev is unsure, and stays blocked', async () => {
+  await yt.fill('#topic', 'maybe something'); await yt.click('button');
+  await yt.waitForFunction(() => document.getElementById('msg').textContent.includes('more specific'));
+  assert.ok(yt.url().startsWith(ext('gate.html')));
+});
 await step('gate accepts valid topic and returns to original URL', async () => {
   await yt.fill('#topic', 'kubernetes tutorial'); await yt.click('button');
   await yt.waitForURL('https://www.youtube.com/results?search_query=k8s&x=1');
@@ -61,7 +66,7 @@ await step('youtube loads freely once a topic is set', async () => {
   await yt.goto('https://www.youtube.com/'); assert.equal(yt.url(), 'https://www.youtube.com/');
 });
 await step('Jev topic requests carried the topic', async () => {
-  assert.deepEqual(jevCalls.map((c) => c.state.topic), ['super bowl halftime show', 'kubernetes tutorial']);
+  assert.deepEqual(jevCalls.map((c) => c.state.topic), ['super bowl halftime show', 'maybe something', 'kubernetes tutorial']);
 });
 
 // Change topic re-gates

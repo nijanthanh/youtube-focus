@@ -66,14 +66,14 @@ const handlers = {
     const { apiKey } = await local.get('apiKey');
     if (!apiKey) return { error: 'No API key saved', status: 401 };
     const clean = String(topic ?? '').trim().slice(0, 200);
-    if (!clean) return { valid: false };
+    if (!clean) return { verdict: 'invalid', valid: false };
     try {
-      const valid = await checkTopic(apiKey, clean);
-      if (valid) {
+      const verdict = await checkTopic(apiKey, clean); // 'valid' | 'invalid' | 'unclear'
+      if (verdict === 'valid') {
         await session.set({ topic: clean });
         await changed();
       }
-      return { valid };
+      return { verdict, valid: verdict === 'valid' };
     } catch (e) {
       return errInfo(e);
     }

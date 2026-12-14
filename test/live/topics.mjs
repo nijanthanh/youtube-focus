@@ -14,7 +14,8 @@ for (const [topic, expected] of cases) {
   const res = await callJev(key, buildTopicRequest(topic));
   const p = res.answers.valid.noul;
   const valid = await checkTopic(key, topic);
-  const flag = expected === null ? 'edge' : valid === expected ? 'PASS' : 'FAIL';
+  // `valid` is a verdict: 'valid' | 'invalid' | 'unclear'. Unclear counts as a miss for clear cases.
+  const flag = expected === null ? 'edge' : valid === (expected ? 'valid' : 'invalid') ? 'PASS' : 'FAIL';
   if (flag === 'FAIL') bad++;
   console.log(`${flag.padEnd(4)} p=${p.toFixed(2)} valid=${valid} ${JSON.stringify(topic)}`);
 }
