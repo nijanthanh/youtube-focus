@@ -1,7 +1,7 @@
 // Minimal imitations of YouTube pages using the element names the content script targets.
 // These prove the extension's logic; selectors against the real site are verified in the live test.
 const tile = (tag, id, title, channel) =>
-  `<${tag}><a href="/watch?v=${id}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a>
+  `<${tag}><a href="/watch?v=${id}&list=RD${id}&start_radio=1"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a>
    <a id="video-title" title="${title}">${title}</a><ytd-channel-name><span id="text">${channel}</span></ytd-channel-name></${tag}>`;
 
 export const VIDEOS = {

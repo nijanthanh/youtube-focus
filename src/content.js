@@ -54,7 +54,7 @@
     );
     const channel = (channelEl?.textContent || '').trim();
     if (!title) return null;
-    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, href: a.getAttribute('href') };
+    return { id, title: title.slice(0, 200), channel: channel.slice(0, 100), thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, href: a.getAttribute('href').includes('/shorts/') ? `/shorts/${id}` : `/watch?v=${id}` };
   }
 
   function scan() {
