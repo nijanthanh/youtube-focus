@@ -22,3 +22,16 @@ html[data-yf-focus] ytd-browse[page-subtype="home"]::before {
 #yf-panel .yf-item img { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; background: #888; flex: none; }
 #yf-panel .yf-title { font-weight: 500; }
 #yf-panel .yf-channel { font-size: 12px; opacity: .7; }
+
+/* Ads are hidden outright in focus mode: no Jev call needed. */
+html[data-yf-focus] ytd-ad-slot-renderer,
+html[data-yf-focus] ytd-in-feed-ad-layout-renderer,
+html[data-yf-focus] ytd-promoted-sparkles-web-renderer,
+html[data-yf-focus] ytd-promoted-video-renderer,
+html[data-yf-focus] ytd-display-ad-renderer,
+html[data-yf-focus] ytd-search-pyv-renderer,
+html[data-yf-focus] ytd-banner-promo-renderer,
+html[data-yf-focus] ytd-companion-slot-renderer,
+html[data-yf-focus] #masthead-ad,
+html[data-yf-focus] #player-ads { display: none !important; }
+/* Shorts shelves: individual Shorts are filtered by topic, so the shelf container stays. */
