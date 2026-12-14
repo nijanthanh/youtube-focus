@@ -1,13 +1,13 @@
 // Jev (TypeSafe System One) client. Pure functions plus a fetch wrapper.
 // Only the service worker imports this; the API key never reaches youtube.com.
+// Question wording and thresholds live in jev-questions.js.
+import { hideVideo, topicQuestions, topicState, topicVerdict, videoQuestion, videoState } from './jev-questions.js';
+
 
 export const BASE_URL = 'https://api.typesafe.ai';
 export const ENDPOINT = `${BASE_URL}/v1/systemone`;
 export const MODEL = 'jev-latest';
 
-// Guesses from the spec, to be tuned on real pages.
-export const TOPIC_THRESHOLD = 0.6;
-export const VIDEO_THRESHOLD = 0.5;
 export const BATCH_SIZE = 20;
 export const TIMEOUT_MS = 5000;
 export const BACKOFF_MS = [1000, 2000, 4000];
@@ -22,30 +22,13 @@ export class JevError extends Error {
 }
 
 export function buildTopicRequest(topic) {
-  return {
-    model: MODEL,
-    state: { topic },
-    questions: {
-      valid: {
-        type: 'noul',
-        instructions:
-          'The user wants to open YouTube in focus mode for this topic. Is it a learning, work or skill-building purpose, rather than entertainment, sports, celebrity, gaming or general browsing?',
-      },
-    },
-  };
+  return { model: MODEL, state: topicState(topic), questions: topicQuestions() };
 }
 
 export function buildClassifyRequest(topic, videos) {
-  const state = { topic, videos: {} };
   const questions = {};
-  for (const v of videos) {
-    state.videos[v.id] = { title: v.title, channel: v.channel };
-    questions[v.id] = {
-      type: 'noul',
-      instructions: `Is video ${v.id} directly or adjacently related to the topic, so it would help someone focused on it?`,
-    };
-  }
-  return { model: MODEL, state, questions };
+  for (const v of videos) questions[v.id] = videoQuestion(v);
+  return { model: MODEL, state: videoState(topic), questions };
 }
 
 function noulOf(json, id) {
@@ -56,14 +39,15 @@ function noulOf(json, id) {
   return p;
 }
 
+// 'valid' | 'invalid' | 'unclear'
 export function parseTopicResponse(json) {
-  return noulOf(json, 'valid') >= TOPIC_THRESHOLD;
+  return topicVerdict(noulOf(json, 'valid'));
 }
 
-// Returns {id: true|false}. true means related (keep visible).
+// Returns {id: true|false}. true means keep visible; false means hide.
 export function parseClassifyResponse(json, videos) {
   const verdicts = {};
-  for (const v of videos) verdicts[v.id] = noulOf(json, v.id) >= VIDEO_THRESHOLD;
+  for (const v of videos) verdicts[v.id] = !hideVideo(noulOf(json, v.id));
   return verdicts;
 }
 

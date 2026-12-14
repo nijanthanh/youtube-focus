@@ -20,6 +20,7 @@ $('f').addEventListener('submit', async (e) => {
   const res = await chrome.runtime.sendMessage({ type: 'checkTopic', topic });
   btn.disabled = false;
   if (res.valid) location.replace(nextUrl());
+  else if (res.verdict === 'unclear') $('msg').textContent = 'Be more specific about what you want to learn or work on.';
   else if (res.error) $('msg').textContent = res.status === 401 ? 'API key problem. Check the options page.' : "Couldn't check the topic, try again.";
   else $('msg').textContent = "That doesn't look like focused work.";
 });

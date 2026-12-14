@@ -13,28 +13,37 @@ const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const fail = (status) => ({ ok: false, status, json: async () => ({}) });
 const noSleep = async () => {};
 
-test('topic request shape', () => {
+test('topic request: state is {topic}, one noul question with criteria, references `topic`', () => {
   const r = buildTopicRequest('kubernetes tutorial');
   assert.equal(r.model, 'jev-latest');
   assert.deepEqual(r.state, { topic: 'kubernetes tutorial' });
   assert.equal(r.questions.valid.type, 'noul');
+  assert.match(r.questions.valid.instructions, /`topic`/);
+  assert.ok(r.questions.valid.criteria.true && r.questions.valid.criteria.false);
 });
 
-test('topic threshold is 0.6', () => {
+test('topic truth table: >=0.7 valid, <=0.3 invalid, between unclear', () => {
   const j = (n) => ({ answers: { valid: { type: 'noul', noul: n } } });
-  assert.equal(parseTopicResponse(j(0.6)), true);
-  assert.equal(parseTopicResponse(j(0.59)), false);
+  assert.equal(parseTopicResponse(j(0.7)), 'valid');
+  assert.equal(parseTopicResponse(j(0.69)), 'unclear');
+  assert.equal(parseTopicResponse(j(0.5)), 'unclear');
+  assert.equal(parseTopicResponse(j(0.31)), 'unclear');
+  assert.equal(parseTopicResponse(j(0.3)), 'invalid');
 });
 
-test('classify request has one question per video id', () => {
+test('classify request: shared state is only the topic; each question carries its own video', () => {
   const r = buildClassifyRequest('k8s', videos);
+  assert.deepEqual(r.state, { topic: 'k8s' });
   assert.deepEqual(Object.keys(r.questions), ['aaa', 'bbb']);
-  assert.deepEqual(r.state.videos.aaa, { title: 'Kubernetes crash course', channel: 'TechWorld' });
+  assert.deepEqual(r.questions.aaa.instructions.video, { title: 'Kubernetes crash course', channel: 'TechWorld' });
+  assert.match(r.questions.aaa.instructions.question, /`video`.*`topic`/);
+  assert.ok(!JSON.stringify(r.questions.aaa).includes('aaa')); // ids are not sent to the model
 });
 
-test('classify threshold is 0.5 and missing answer throws', () => {
-  const j = { answers: { aaa: { noul: 0.5 }, bbb: { noul: 0.49 } } };
-  assert.deepEqual(parseClassifyResponse(j, videos), { aaa: true, bbb: false });
+test('video truth table: hide only at <=0.3; the unsettled band stays visible (fail open)', () => {
+  const j = (a, b) => ({ answers: { aaa: { noul: a }, bbb: { noul: b } } });
+  assert.deepEqual(parseClassifyResponse(j(0.9, 0.3), videos), { aaa: true, bbb: false });
+  assert.deepEqual(parseClassifyResponse(j(0.31, 0.5), videos), { aaa: true, bbb: true });
   assert.throws(() => parseClassifyResponse({ answers: { aaa: { noul: 1 } } }, videos), JevError);
 });
 
