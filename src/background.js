@@ -100,6 +100,11 @@ const handlers = {
     }
   },
 
+  async openOptions() {
+    await chrome.runtime.openOptionsPage();
+    return {};
+  },
+
   async keySaved() {
     const { hasKey } = await getState();
     if (!hasKey) await local.set({ focusOn: false });
