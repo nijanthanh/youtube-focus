@@ -68,6 +68,7 @@ async function inspect(label) {
       seen: tiles.filter((t) => t.dataset.yfSeen).length,
       ok: tiles.filter((t) => t.dataset.yf === 'ok').map(title),
       hidden: tiles.filter((t) => t.dataset.yf === 'hidden').map(title),
+      hiddenUniqueIds: new Set(tiles.filter((t) => t.dataset.yf === 'hidden').map((t) => t.dataset.yfSeen)).size, // the icon counts distinct videos
       shortsTiles: tiles.filter((t) => /short|reel/i.test(t.tagName) || t.querySelector('a[href*="/shorts/"]')).length,
       shortsHidden: tiles.filter((t) => (/short|reel/i.test(t.tagName) || t.querySelector('a[href*="/shorts/"]')) && t.dataset.yf === 'hidden').length,
       emptyShelves: [...document.querySelectorAll('grid-shelf-view-model, ytd-reel-shelf-renderer')].filter((s) => s.offsetParent !== null && ![...s.querySelectorAll('a[href*="/shorts/"]')].some((a) => a.offsetParent !== null)).length,
@@ -87,7 +88,7 @@ await yt.screenshot({ path: 'test-results/search.png' });
 report(s.tiles > 0 && s.seen > 0, 'search tiles found by selectors and sent to Jev');
 report(s.ok.length + s.hidden.length > 0 && !s.warn, 'Jev verdicts applied, no warning');
 report(s.hidden.length > 0, 'at least one unrelated search result hidden');
-report(s.icon && Number(s.count) === s.hidden.length, `icon present with matching count (${s.count} vs ${s.hidden.length} hidden tiles, Shorts included)`);
+report(s.icon && Number(s.count) === s.hiddenUniqueIds, `icon count equals distinct hidden videos (${s.count} vs ${s.hiddenUniqueIds} distinct, ${s.hidden.length} tiles, Shorts included)`);
 report(s.shortsTiles > 0, `search page has real Shorts tiles to test (${s.shortsTiles})`);
 report(s.shortsTiles > 0 && s.shortsHidden > 0, `unrelated Shorts hidden (${s.shortsHidden}/${s.shortsTiles})`);
 report(s.emptyShelves === 0, `no empty Shorts shelf left visible (${s.emptyShelves})`);
