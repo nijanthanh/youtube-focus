@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Focus",
+  "version": "0.1.0",
+  "description": "Keeps YouTube on-topic: state what you need it for, and Jev hides unrelated videos.",
+  "permissions": ["storage", "declarativeNetRequest", "tabs"],
+  "host_permissions": ["*://*.youtube.com/*", "https://api.typesafe.ai/*"],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": { "default_title": "YouTube Focus", "default_popup": "src/popup.html" },
+  "options_page": "src/options.html",
+  "web_accessible_resources": [
+    { "resources": ["src/gate.html"], "matches": ["<all_urls>"] }
+  ]
+}

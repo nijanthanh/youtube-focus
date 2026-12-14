@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font: 14px system-ui, sans-serif; width: 260px; margin: 12px; }
+  label { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  #topic { margin-top: 10px; }
+  button { margin-top: 6px; }
+  .muted { color: #666; margin-top: 8px; }
+</style>
+<label>Focus mode <input type="checkbox" id="focus"></label>
+<div id="nokey" class="muted" hidden>Add your Jev API key on the <a href="#" id="opts">options page</a> first.</div>
+<div id="topic" hidden>Topic: <b id="topicText"></b><br><button id="change">Change topic</button></div>
+<div id="err" class="muted"></div>
+<script src="popup.js" type="module"></script>
