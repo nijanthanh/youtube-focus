@@ -5,6 +5,7 @@
   "description": "Keeps YouTube on-topic: state what you need it for, and Jev hides unrelated videos.",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "declarativeNetRequest",
     "tabs"
   ],
