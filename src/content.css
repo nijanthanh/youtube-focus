@@ -1,13 +1,16 @@
 /* Home feed hidden while focus mode is on. */
 html[data-yf-focus] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer { display: none !important; }
 html[data-yf-focus] ytd-browse[page-subtype="home"]::before {
-  content: attr(data-yf-note); display: block; padding: 48px 24px; font: 16px Roboto, Arial, sans-serif; color: var(--yt-spec-text-secondary, #606060);
+  /* The chip bar's frosted-glass strip (112px) still covers the top of the page when the feed is hidden, so start below it. */
+  content: attr(data-yf-note); display: block; padding: 120px 24px 48px; text-align: center; font: 16px Roboto, Arial, sans-serif; color: var(--yt-spec-text-secondary, #606060);
 }
+html[dark][data-yf-focus] ytd-browse[page-subtype="home"]::before { color: #aaa; }
 /* Tiles Jev judged unrelated. Pending and errored tiles stay visible (fail open). */
 [data-yf="hidden"] { display: none !important; }
 
 #yf-btn { position: relative; width: 40px; height: 40px; border: 0; border-radius: 50%; margin-right: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   background: transparent; color: var(--yt-spec-text-primary, #0f0f0f); }
+html[dark] #yf-btn { color: #f1f1f1; } /* YouTube's theme variables are not defined in the masthead on every layout */
 #yf-btn:hover { background: rgba(128,128,128,.2); }
 #yf-btn.yf-floating { position: fixed; top: 8px; right: 140px; z-index: 2147483000; }
 #yf-count { position: absolute; top: 1px; right: -2px; min-width: 16px; padding: 0 4px; background: #e551ba; color: #fff; font: 600 10px/16px ui-monospace, Menlo, Consolas, monospace; text-align: center; }
