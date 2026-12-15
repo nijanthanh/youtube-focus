@@ -1,5 +1,6 @@
 // Service worker: owns all state and is the only code that calls Jev.
-import { checkKey, checkTopic, classifyVideos, JevError } from './jev.js';
+import { checkKey, checkTopic, classifyVideos, JevError, MODEL } from './jev.js';
+import { appendEntry, buildEntry, createTracker } from './activity-log.js';
 
 const GATE_RULE_ID = 1;
 const local = chrome.storage.local;
@@ -44,6 +45,25 @@ async function changed() {
 
 const errInfo = (e) => ({ error: e.message, status: e instanceof JevError ? e.status : 0 });
 
+// Runs one logical Jev call and records it (request, response, latency, errors) in the activity log.
+// Logging never changes the outcome: the result or error is passed through untouched.
+async function logged(meta, run) {
+  const tracker = createTracker();
+  let error = null;
+  try {
+    return await run({ fetchImpl: tracker.fetch });
+  } catch (e) {
+    error = e;
+    throw e;
+  } finally {
+    tracker.finish();
+    if (tracker.attempts > 0) await appendEntry(buildEntry({
+      ...meta, model: MODEL, tracker, error,
+      failOpen: !!error && meta.purpose === 'videos', // content script shows tiles when classify errors
+    }));
+  }
+}
+
 const handlers = {
   getState: () => getState(),
 
@@ -68,7 +88,7 @@ const handlers = {
     const clean = String(topic ?? '').trim().slice(0, 200);
     if (!clean) return { verdict: 'invalid', valid: false };
     try {
-      const verdict = await checkTopic(apiKey, clean); // 'valid' | 'invalid' | 'unclear'
+      const verdict = await logged({ purpose: 'topic', topic: clean }, (o) => checkTopic(apiKey, clean, o)); // 'valid' | 'invalid' | 'unclear'
       if (verdict === 'valid') {
         await session.set({ topic: clean });
         await changed();
@@ -85,7 +105,7 @@ const handlers = {
     if (!apiKey) return { error: 'No API key saved', status: 401 };
     if (!topic) return { verdicts: {} };
     try {
-      return { verdicts: await classifyVideos(apiKey, topic, videos) };
+      return { verdicts: await logged({ purpose: 'videos', topic, videos }, (o) => classifyVideos(apiKey, topic, videos, o)) };
     } catch (e) {
       return errInfo(e);
     }
@@ -93,7 +113,7 @@ const handlers = {
 
   async checkKey({ apiKey }) {
     try {
-      await checkKey(apiKey);
+      await logged({ purpose: 'key' }, (o) => checkKey(apiKey, o));
       return { ok: true };
     } catch (e) {
       return errInfo(e);

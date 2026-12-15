@@ -98,5 +98,34 @@ await step('Jev outage keeps the topic gate blocked', async () => {
   assert.ok(yt.url().startsWith(ext('gate.html')));
 });
 
+// Activity log page: lists calls, raw JSON, errors, never the key; clear works
+const logPage = await ctx.newPage();
+await logPage.goto(ext('log.html'));
+await step('log page lists topic checks, newest first, with the failed call flagged', async () => {
+  await logPage.waitForSelector('details.entry');
+  const n = await logPage.locator('details.entry').count();
+  assert.ok(n >= 5, `entries: ${n}`); // key checks (2) + topic checks (3) + outage
+  assert.match(await logPage.locator('details.entry').first().innerText(), /error/);
+  assert.match(await logPage.locator('details.entry').first().innerText(), /kubernetes tutorial/);
+});
+await step('log entry expands to decision table and raw JSON without secrets', async () => {
+  await logPage.locator('details.entry', { hasText: 'maybe something' }).locator('summary').first().click();
+  const entry = logPage.locator('details.entry', { hasText: 'maybe something' });
+  assert.match(await entry.innerText(), /unclear/);
+  await entry.locator('details.raw summary').click();
+  const raw = await entry.locator('pre').innerText();
+  assert.match(raw, /"noul": 0\.5/);
+  const stored = JSON.stringify(await logPage.evaluate(() => chrome.storage.local.get('jevLog')));
+  assert.ok(!stored.includes('test-key') && !/bearer/i.test(stored));
+});
+await step('popup and options link to the log', async () => {
+  assert.equal(await popup.locator('a.loglink').getAttribute('href'), 'log.html');
+  assert.equal(await opts.locator('a[href="log.html"]').count(), 1);
+});
+await step('clear empties the log', async () => {
+  await logPage.click('#clear');
+  await logPage.waitForSelector('.empty');
+});
+
 await ctx.close();
 console.log(`\n${results.length} steps passed`);

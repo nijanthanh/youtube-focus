@@ -6,3 +6,4 @@ header { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var
 .topic b { display: block; margin: 2px 0 10px; font-size: 15px; word-break: break-word; }
 #err:empty { display: none; }
 #err { margin-top: 8px; }
+.loglink { display: block; margin-top: 12px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
