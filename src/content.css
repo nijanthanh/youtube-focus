@@ -38,3 +38,9 @@ html[data-yf-focus] ytd-companion-slot-renderer,
 html[data-yf-focus] #masthead-ad,
 html[data-yf-focus] #player-ads { display: none !important; }
 /* Shorts shelves: individual Shorts are filtered by topic, so the shelf container stays. */
+
+/* Small notice when a watch page could not be checked (fail open). */
+#yf-banner { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483000; max-width: 80vw;
+  background: #0d0b0d; color: #f5f3f5; border: 1px solid #2c272b; border-left: 3px solid #ffb454; padding: 8px 12px; font: 13px/1.45 Inter, -apple-system, "Segoe UI", system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+#yf-banner a { color: #e551ba; text-decoration: underline; cursor: pointer; }
+#yf-banner button { margin-left: 10px; background: transparent; border: 0; color: #a5a0a4; cursor: pointer; font-size: 16px; padding: 0 2px; }

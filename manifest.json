@@ -25,7 +25,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/gate.html"
+        "src/gate.html",
+        "src/blocked.html"
       ],
       "matches": [
         "<all_urls>"

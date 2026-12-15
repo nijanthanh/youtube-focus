@@ -61,3 +61,19 @@ test('concurrent appends lose nothing', async () => {
   await Promise.all(Array.from({ length: 10 }, () => appendEntry(buildEntry({ purpose: 'key', tracker: tr }), s)));
   assert.equal(s.d[LOG_KEY].length, 10);
 });
+
+test('watch entry: blocked/played decisions at the 0.3 threshold, failOpen on error', async () => {
+  const one = [{ id: 'aaa', title: 'Halftime show', channel: 'NFL' }];
+  for (const [p, decision] of [[0.3, 'blocked'], [0.31, 'played'], [0.9, 'played']]) {
+    const tr = createTracker(async () => ok({ answers: { aaa: { noul: p } } }));
+    await classifyVideos('k', 't', one, { fetchImpl: tr.fetch, sleep: noSleep });
+    tr.finish();
+    const e = buildEntry({ purpose: 'watch', topic: 't', videos: one, tracker: tr });
+    assert.equal(e.items[0].decision, decision);
+  }
+  const tr = createTracker(async () => fail(500));
+  const err = await classifyVideos('k', 't', one, { fetchImpl: tr.fetch, sleep: noSleep }).catch((x) => x);
+  const e = buildEntry({ purpose: 'watch', topic: 't', videos: one, tracker: tr, error: err, failOpen: true });
+  assert.equal(e.failOpen, true);
+  assert.equal(e.ok, false);
+});
