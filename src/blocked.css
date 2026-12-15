@@ -1,0 +1,6 @@
+dl { margin: 0 0 28px; }
+dt { margin-top: 16px; }
+dd { margin: 4px 0 0; font-size: 18px; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; }
+.actions button { padding: 10px 22px; }
+h1 { margin-bottom: 20px; }

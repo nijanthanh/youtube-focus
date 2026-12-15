@@ -29,10 +29,32 @@ ${[...VIDEOS.related, ...VIDEOS.unrelated].map(([i, t, c]) => tile('ytd-video-re
 <grid-shelf-view-model id="shelf-bad"><yt-shelf-header-layout>More Shorts</yt-shelf-header-layout>${short('shortBAD002', 'Prank gone wrong')}</grid-shelf-view-model>
 </div></ytd-search>`;
 
-export const watchPage = () => `<!doctype html><title>watch</title>
+// Main videos for /watch?v=<id>: title and channel as the real page renders them.
+export const WATCH = {
+  mainVIDEO01: ['Kubernetes cluster setup walkthrough', 'TechWorld'],
+  badMAIN0001: ['Super Bowl halftime show full performance', 'NFL'],
+  meh_MAIN001: ['meh video about nothing in particular', 'Misc'],
+  bad2MAIN001: ['Celebrity gossip roundup', 'Gossip TV'],
+  slowMAIN001: ['Super Bowl halftime show, slow check', 'NFL'],
+};
+
+// A one-second silent muted clip, so tests can observe the player being paused and resumed.
+const wav = (() => {
+  const n = 8000, b = Buffer.alloc(44 + n, 0x80);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28);
+  b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return `data:audio/wav;base64,${b.toString('base64')}`;
+})();
+
+export const watchPage = (id = 'mainVIDEO01') => {
+  const [title, channel] = WATCH[id] ?? ['Main video', 'Chan'];
+  return `<!doctype html><title>${title} - YouTube</title>
 <ytd-masthead><div id="end"><div id="buttons"><button id="avatar">me</button></div></div></ytd-masthead>
-<div id="player"><ytd-video-renderer><a href="/watch?v=mainVIDEO01"></a><a id="video-title">Main video</a></ytd-video-renderer></div>
+<ytd-watch-flexy video-id="${id}"><div id="player"><video id="main" src="${wav}" muted loop autoplay></video></div>
+<ytd-watch-metadata><h1><yt-formatted-string>${title}</yt-formatted-string></h1><ytd-channel-name><a href="/@c">${channel}</a></ytd-channel-name></ytd-watch-metadata></ytd-watch-flexy>
 <div id="secondary">${[...VIDEOS.related, ...VIDEOS.unrelated].map(([i, t, c]) => tile('ytd-compact-video-renderer', i, t, c)).join('\n')}</div>`;
+};
 
 export const homePage = () => `<!doctype html><title>home</title>
 <ytd-masthead><div id="end"><div id="buttons"></div></div></ytd-masthead>

@@ -59,7 +59,7 @@ async function logged(meta, run) {
     tracker.finish();
     if (tracker.attempts > 0) await appendEntry(buildEntry({
       ...meta, model: MODEL, tracker, error,
-      failOpen: !!error && meta.purpose === 'videos', // content script shows tiles when classify errors
+      failOpen: !!error && (meta.purpose === 'videos' || meta.purpose === 'watch'), // tiles show / video plays when Jev errors
     }));
   }
 }
@@ -73,12 +73,12 @@ const handlers = {
       if (!hasKey) return { error: 'No API key saved' };
     }
     await local.set({ focusOn: !!on });
-    await session.remove('topic');
+    await session.remove(['topic', 'allowed']);
     return changed();
   },
 
   async clearTopic() {
-    await session.remove('topic');
+    await session.remove(['topic', 'allowed']);
     return changed();
   },
 
@@ -109,6 +109,34 @@ const handlers = {
     } catch (e) {
       return errInfo(e);
     }
+  },
+
+  // Watch page guard: one video, same question and thresholds as the tiles. `related: false`
+  // means block; an error means the content script lets the video play (fail open).
+  async checkWatch({ video }) {
+    const { apiKey } = await local.get('apiKey');
+    const { topic } = await session.get('topic');
+    if (!apiKey) return { error: 'No API key saved', status: 401 };
+    if (!topic) return { related: true };
+    const { allowed } = await session.get('allowed');
+    if (allowed?.topic === topic && allowed.ids.includes(video.id)) return { related: true, allowed: true };
+    try {
+      const verdicts = await logged({ purpose: 'watch', topic, videos: [video] }, (o) => classifyVideos(apiKey, topic, [video], o));
+      return { related: verdicts[video.id] !== false };
+    } catch (e) {
+      return errInfo(e);
+    }
+  },
+
+  // "Watch anyway" on the block page: allowed for this topic only (session storage, gone on topic change).
+  async allowVideo({ id }) {
+    const { topic } = await session.get('topic');
+    if (!topic || !/^[\w-]{11}$/.test(String(id))) return { error: 'No topic or bad id' };
+    const { allowed } = await session.get('allowed');
+    const ids = allowed?.topic === topic ? allowed.ids : [];
+    if (!ids.includes(id)) ids.push(id);
+    await session.set({ allowed: { topic, ids } });
+    return { ok: true };
   },
 
   async checkKey({ apiKey }) {

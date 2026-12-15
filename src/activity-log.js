@@ -35,7 +35,7 @@ const noulOf = (response, id) => {
   return typeof p === 'number' ? p : null;
 };
 
-// purpose: 'topic' | 'videos' | 'key'. Pure: no storage, no key.
+// purpose: 'topic' | 'videos' | 'watch' | 'key'. Pure: no storage, no key.
 export function buildEntry({ purpose, topic, model, videos, tracker, error, failOpen, ts = Date.now() }) {
   const entry = {
     id: `${ts}-${Math.random().toString(36).slice(2, 8)}`,
@@ -55,10 +55,10 @@ export function buildEntry({ purpose, topic, model, videos, tracker, error, fail
   if (purpose === 'topic') {
     const p = noulOf(tracker.response, 'valid');
     entry.items = [{ id: 'valid', question: 'topic valid?', p, decision: p === null ? null : topicVerdict(p) }];
-  } else if (purpose === 'videos') {
+  } else if (purpose === 'videos' || purpose === 'watch') {
     entry.items = (videos ?? []).map((v) => {
       const p = noulOf(tracker.response, v.id);
-      return { id: v.id, title: v.title, channel: v.channel, p, decision: p === null ? null : hideVideo(p) ? 'hidden' : 'shown' };
+      return { id: v.id, title: v.title, channel: v.channel, p, decision: p === null ? null : hideVideo(p) ? (purpose === 'watch' ? 'blocked' : 'hidden') : (purpose === 'watch' ? 'played' : 'shown') };
     });
   } else {
     entry.items = [];

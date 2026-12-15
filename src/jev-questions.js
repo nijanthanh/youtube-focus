@@ -54,3 +54,10 @@ export function videoQuestion(v) {
 export function hideVideo(p) {
   return p <= NO;
 }
+
+// ---- Decision 3: may this video be played? (watch page, one call per video) ----
+// Same question and thresholds as Decision 2, applied to the video being opened.
+//   p <= NO   -> blocked: the watch page is replaced by the "not related to your topic" page
+//   otherwise -> play. The unsettled band plays, and the block page offers "Watch anyway" for
+//                the cases where Jev was confidently wrong.
+export const blockWatch = hideVideo;

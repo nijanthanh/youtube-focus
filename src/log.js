@@ -2,7 +2,7 @@
 import { LOG_KEY } from './activity-log.js';
 
 const $ = (id) => document.getElementById(id);
-const PURPOSE = { topic: 'Topic check', videos: 'Video batch', key: 'Key check' };
+const PURPOSE = { topic: 'Topic check', videos: 'Video batch', watch: 'Watch page', key: 'Key check' };
 
 function el(tag, props = {}, ...kids) {
   const n = Object.assign(document.createElement(tag), props);
@@ -12,7 +12,7 @@ function el(tag, props = {}, ...kids) {
 
 function itemsTable(entry) {
   if (!entry.items?.length) return null;
-  const isVideo = entry.purpose === 'videos';
+  const isVideo = entry.purpose === 'videos' || entry.purpose === 'watch';
   const head = el('tr', {}, ...(isVideo ? ['Video', 'Channel'] : ['Question']).map((t) => el('th', { textContent: t })),
     el('th', { textContent: 'P(yes)' }), el('th', { textContent: 'Decision' }));
   const rows = entry.items.map((i) => el('tr', {},

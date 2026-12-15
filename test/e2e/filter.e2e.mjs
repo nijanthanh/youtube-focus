@@ -3,24 +3,29 @@
 import assert from 'node:assert/strict';
 import { launch } from './harness.mjs';
 import { mockJevResponse } from './mock-jev.js';
-import { searchPage, watchPage, homePage, VIDEOS, SHORTS } from './fixtures.mjs';
+import { searchPage, watchPage, homePage, VIDEOS, SHORTS, WATCH } from './fixtures.mjs';
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const { ctx, extId } = await launch();
-let jevMode = 'ok'; // ok | 500 | 401
+const { ctx, sw, extId } = await launch();
+let jevMode = 'ok'; // ok | 500 | 401 | slow (classify answers after 6 s)
 const classifyCalls = [];
-await ctx.route('https://api.typesafe.ai/**', (route) => {
+const watchCalls = []; // single-video classify requests (watch page guard)
+await ctx.route('https://api.typesafe.ai/**', async (route) => {
   const req = route.request();
   if (jevMode === '401') return route.fulfill({ status: 401, json: {} });
   if (req.method() === 'GET') return route.fulfill({ json: {} });
   const body = JSON.parse(req.postData());
-  if (!('valid' in body.questions)) classifyCalls.push(Object.keys(body.questions));
+  if (!('valid' in body.questions)) {
+    classifyCalls.push(Object.keys(body.questions));
+    if (Object.keys(body.questions).length === 1) watchCalls.push(Object.keys(body.questions)[0]);
+  }
+  if (jevMode === 'slow' && !('valid' in body.questions)) await new Promise((r) => setTimeout(r, 6000));
   if (jevMode === '500' && !('valid' in body.questions)) return route.fulfill({ status: 500, json: {} });
   route.fulfill({ json: mockJevResponse(body) });
 });
 await ctx.route('https://www.youtube.com/**', (r) => {
   const u = new URL(r.request().url());
-  const body = u.pathname === '/results' ? searchPage() : u.pathname === '/watch' ? watchPage() : homePage();
+  const body = u.pathname === '/results' ? searchPage() : u.pathname === '/watch' ? watchPage(u.searchParams.get('v') ?? undefined) : homePage();
   r.fulfill({ contentType: 'text/html', body });
 });
 
@@ -102,7 +107,92 @@ await step('page navigation resets the hidden list', async () => {
 await yt.goto('https://www.youtube.com/watch?v=mainVIDEO01');
 await step('watch page: sidebar filtered, main player untouched', async () => {
   await yt.waitForFunction(() => document.querySelectorAll('#secondary [data-yf="hidden"]').length === 2);
-  assert.equal(await yt.evaluate(() => document.querySelector('#player ytd-video-renderer').dataset.yf), undefined);
+  assert.equal(await yt.evaluate(() => document.querySelector('#player').dataset.yf), undefined);
+});
+
+// ---- watch page guard ----
+const videoPaused = () => yt.evaluate(() => document.getElementById('main').paused);
+const blockedUrl = new RegExp(`^chrome-extension://${extId}/src/blocked\\.html`);
+
+await step('on-topic video: plays, no banner, one single-video Jev call', async () => {
+  await yt.waitForFunction(() => { const v = document.getElementById('main'); return v && !v.paused; });
+  assert.equal(await yt.$('#yf-banner'), null);
+  assert.deepEqual(watchCalls, ['mainVIDEO01']);
+});
+
+await step('off-topic video: replaced by the block page with topic and title', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=badMAIN0001');
+  await yt.waitForURL(blockedUrl);
+  await yt.waitForFunction(() => document.getElementById('topic').textContent === 'kubernetes tutorial');
+  assert.equal(await yt.textContent('#title'), WATCH.badMAIN0001[0]);
+  assert.equal(await yt.textContent('h1'), 'Not related to your topic');
+  assert.ok(watchCalls.includes('badMAIN0001'));
+});
+
+await step('block page: titles are rendered as text, not HTML', async () => {
+  await yt.goto(`chrome-extension://${extId}/src/blocked.html?v=badMAIN0001&title=${encodeURIComponent('<img src=x onerror=document.title=1>')}`);
+  assert.equal(await yt.textContent('#title'), '<img src=x onerror=document.title=1>');
+  assert.equal(await yt.$('#title img'), null);
+});
+
+await step('Watch anyway: opens the video and it is not blocked again', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=badMAIN0001'); // blocked again
+  await yt.waitForURL(blockedUrl);
+  await yt.click('#anyway');
+  await yt.waitForURL('https://www.youtube.com/watch?v=badMAIN0001');
+  await yt.waitForFunction(() => { const v = document.getElementById('main'); return v && !v.paused; });
+  const calls = watchCalls.length;
+  await yt.reload();
+  await yt.waitForSelector('#secondary [data-yf]');
+  await yt.waitForTimeout(500);
+  assert.equal(yt.url(), 'https://www.youtube.com/watch?v=badMAIN0001');
+  assert.equal(watchCalls.length, calls); // allowed videos are not sent to Jev again
+});
+
+await step('borderline video (0.5) plays', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=meh_MAIN001');
+  await yt.waitForFunction(() => { const v = document.getElementById('main'); return v && !v.paused; });
+  assert.ok(yt.url().includes('meh_MAIN001'));
+});
+
+await step('SPA navigation (yt-navigate-*) to an off-topic video pauses the old one and blocks the new one', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=mainVIDEO01');
+  await yt.waitForFunction(() => { const v = document.getElementById('main'); return v && !v.paused; });
+  await yt.evaluate(() => document.dispatchEvent(new Event('yt-navigate-start')));
+  await yt.waitForFunction(() => document.getElementById('main').paused);
+  await yt.evaluate(([id, title]) => { // what YouTube does: new URL, then new metadata, then yt-navigate-finish
+    history.pushState({}, '', `/watch?v=${id}`);
+    document.querySelector('ytd-watch-flexy').setAttribute('video-id', id);
+    document.querySelector('ytd-watch-metadata h1').textContent = title;
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  }, ['bad2MAIN001', WATCH.bad2MAIN001[0]]);
+  await yt.waitForURL(blockedUrl);
+  assert.equal(await yt.textContent('#title'), WATCH.bad2MAIN001[0]);
+});
+
+await step('SPA navigation to an on-topic video resumes playback', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=mainVIDEO01');
+  await yt.waitForFunction(() => { const v = document.getElementById('main'); return v && !v.paused; });
+  await yt.evaluate(() => document.dispatchEvent(new Event('yt-navigate-start')));
+  await yt.waitForFunction(() => document.getElementById('main').paused);
+  await yt.evaluate(() => {
+    history.pushState({}, '', '/watch?v=meh_MAIN001');
+    document.querySelector('ytd-watch-flexy').setAttribute('video-id', 'meh_MAIN001');
+    document.querySelector('ytd-watch-metadata h1').textContent = 'meh video about nothing in particular';
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await yt.waitForFunction(() => !document.getElementById('main').paused);
+  assert.ok(yt.url().includes('meh_MAIN001'));
+});
+
+await step('Jev calls for watch pages show up in the activity log', async () => {
+  const log = await sw.evaluate(async () => (await chrome.storage.local.get('jevLog')).jevLog);
+  const watch = log.filter((e) => e.purpose === 'watch');
+  assert.ok(watch.length >= 4);
+  const blocked = watch.find((e) => e.items[0].title === WATCH.badMAIN0001[0]);
+  assert.equal(blocked.items[0].decision, 'blocked');
+  assert.equal(watch.find((e) => e.items[0].title === WATCH.mainVIDEO01[0]).items[0].decision, 'played');
+  assert.ok(!JSON.stringify(log).includes('Bearer'));
 });
 
 // Fail open
@@ -123,10 +213,34 @@ await step('Jev 401: tiles visible, warning links to options', async () => {
   assert.ok((await yt.textContent('#yf-panel .yf-warn-msg')).includes('API key'));
 });
 
-// Focus off removes everything
+await step('Jev 401 on a watch page: video plays, banner points at the API key', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=k401MAIN001');
+  await yt.waitForSelector('#yf-banner');
+  assert.ok((await yt.textContent('#yf-banner')).includes('API key'));
+  assert.equal(await videoPaused(), false);
+});
+jevMode = 'slow';
+await step('Jev slow: video is held, then plays after the timeout with a banner (fail open)', async () => {
+  await yt.goto('https://www.youtube.com/watch?v=slowMAIN001');
+  await yt.waitForTimeout(1500);
+  assert.equal(await videoPaused(), true);
+  await yt.waitForSelector('#yf-banner', { timeout: 8000 });
+  assert.ok((await yt.textContent('#yf-banner')).includes('slow'));
+  await yt.waitForFunction(() => !document.getElementById('main').paused);
+  assert.ok(yt.url().includes('slowMAIN001'));
+});
+
 jevMode = 'ok';
+// Focus off removes everything
 await popup.reload(); await popup.uncheck('#focus');
 await popup.waitForFunction(() => !document.getElementById('focus').checked);
+await step('focus off: watch pages are not checked or blocked', async () => {
+  const calls = watchCalls.length;
+  await yt.goto('https://www.youtube.com/watch?v=bad2MAIN001');
+  await yt.waitForTimeout(800);
+  assert.ok(yt.url().startsWith('https://www.youtube.com/watch'));
+  assert.equal(watchCalls.length, calls);
+});
 await yt.goto('https://www.youtube.com/results?search_query=kubernetes');
 await step('focus off: no filtering, no icon', async () => {
   await yt.waitForTimeout(1000);

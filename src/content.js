@@ -20,6 +20,9 @@
   let timer = null;
   let inflight = 0;
 
+  const WATCH_TIMEOUT_MS = 4000; // slower than this and the video plays (fail open)
+  const META_WAIT_MS = 2500;
+
   const send = (m) => chrome.runtime.sendMessage(m);
   const filtering = () => state.focusOn && !!state.topic;
 
@@ -198,6 +201,128 @@
     document.getElementById('yf-panel')?.remove();
   }
 
+  // ---- watch page guard ----
+  // Opening an off-topic /watch page replaces it with the block page. The video is paused while
+  // Jev decides and resumed if it is allowed (or if Jev is slow or down: fail open).
+  let guarding = false; // a check is in flight: keep the video paused
+  let pausedByUs = false;
+  let checkedId = null; // video id already guarded since the last reset
+  const inflightWatch = new Map(); // `${topic}\n${id}` -> promise, so duplicate events share one Jev call
+
+  const mainVideo = () => document.querySelector('video');
+
+  function holdVideo() {
+    const v = mainVideo();
+    if (v && !v.paused) { v.pause(); pausedByUs = true; }
+  }
+
+  function releaseVideo() {
+    guarding = false;
+    const v = mainVideo();
+    if (v && pausedByUs) v.play().catch(() => {});
+    pausedByUs = false;
+  }
+
+  // Autoplay and the player's own scripts may start playback again while the check is pending.
+  document.addEventListener('play', (e) => {
+    if (guarding && e.target instanceof HTMLMediaElement) { e.target.pause(); pausedByUs = true; }
+  }, true);
+
+  const videoIdOfPage = () => new URLSearchParams(location.search).get('v');
+
+  // Title and channel of the video this page is for. On SPA navigations the old metadata can linger,
+  // so wait for the watch element to carry the new video id (when it exposes one).
+  function readWatchMeta(id) {
+    const flexy = document.querySelector('ytd-watch-flexy');
+    const fresh = !flexy?.hasAttribute('video-id') || flexy.getAttribute('video-id') === id;
+    const titleEl = document.querySelector('ytd-watch-metadata h1, #title h1, h1.ytd-watch-metadata');
+    let title = fresh ? (titleEl?.textContent || '').trim() : '';
+    if (!title && fresh) title = document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube$/, '').trim();
+    const channelEl = document.querySelector(
+      'ytd-watch-metadata ytd-channel-name a, #owner ytd-channel-name a, #upload-info ytd-channel-name a, #owner #channel-name',
+    );
+    const channel = fresh ? (channelEl?.textContent || '').trim() : '';
+    return title && title !== 'YouTube' ? { id, title: title.slice(0, 200), channel: channel.slice(0, 100) } : null;
+  }
+
+  async function waitForMeta(id, myEpoch) {
+    const t0 = Date.now();
+    for (;;) {
+      if (myEpoch !== epoch) return null;
+      const m = readWatchMeta(id);
+      if (m && (m.channel || Date.now() - t0 > 600)) return m; // channel renders a beat after the title
+      if (Date.now() - t0 > META_WAIT_MS) return m;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
+  function askJev(video) {
+    const key = `${state.topic}\n${video.id}`;
+    if (!inflightWatch.has(key)) {
+      const p = send({ type: 'checkWatch', video }).catch((e) => ({ error: String(e) }));
+      inflightWatch.set(key, p);
+      p.finally(() => inflightWatch.delete(key));
+    }
+    return inflightWatch.get(key);
+  }
+
+  function showBanner(text, linkText, onLink) {
+    let b = document.getElementById('yf-banner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'yf-banner';
+      document.documentElement.append(b);
+    }
+    b.textContent = text;
+    if (linkText) {
+      const a = document.createElement('a');
+      a.textContent = ` ${linkText}`;
+      a.addEventListener('click', onLink);
+      b.append(a);
+    }
+    const x = document.createElement('button');
+    x.textContent = '×';
+    x.title = 'Dismiss';
+    x.addEventListener('click', () => b.remove());
+    b.append(x);
+  }
+
+  async function guardWatch() {
+    document.getElementById('yf-banner')?.remove();
+    const id = videoIdOfPage();
+    if (!filtering() || pageKind() !== 'watch' || !id) return releaseVideo();
+    if (checkedId === id) return;
+    checkedId = id;
+    const myEpoch = epoch;
+    guarding = true;
+    holdVideo();
+
+    const video = await waitForMeta(id, myEpoch);
+    if (myEpoch !== epoch) return;
+    if (!video) { warning = 'jev'; renderIcon(); showBanner("Couldn't read this video, so it isn't checked."); return releaseVideo(); }
+
+    let timer;
+    const res = await Promise.race([
+      askJev(video),
+      new Promise((r) => { timer = setTimeout(() => r({ error: 'timeout', slow: true }), WATCH_TIMEOUT_MS); }),
+    ]);
+    clearTimeout(timer);
+    if (myEpoch !== epoch) return;
+
+    if (res?.error) {
+      warning = res.status === 401 ? 'key' : 'jev';
+      renderIcon();
+      if (res.status === 401) showBanner('Jev rejected the API key, so this video was not checked.', 'Open options', () => send({ type: 'openOptions' }));
+      else showBanner(res.slow ? 'Jev is slow, so this video was not checked.' : 'Jev is unreachable, so this video was not checked.');
+      return releaseVideo();
+    }
+    if (res.related === false) {
+      const q = new URLSearchParams({ v: id, title: video.title });
+      return location.replace(`${chrome.runtime.getURL('src/blocked.html')}?${q}`); // video stays paused
+    }
+    releaseVideo();
+  }
+
   // ---- lifecycle ----
   function reset() {
     epoch++;
@@ -206,6 +331,7 @@
     timer = null;
     hidden = new Map();
     warning = null;
+    checkedId = null;
     for (const t of document.querySelectorAll('[data-yf-seen], [data-yf]')) {
       delete t.dataset.yfSeen;
       delete t.dataset.yf;
@@ -231,6 +357,7 @@
     if (was || filtering()) reset();
     renderIcon();
     scan();
+    guardWatch();
   }
 
   // Cheap debounce for DOM mutations: YouTube mutates constantly.
@@ -240,6 +367,11 @@
     scanQueued = true;
     requestAnimationFrame(() => { scanQueued = false; scan(); if (state.focusOn) { ensureIcon(); setHomeNote(); } });
   }).observe(document, { childList: true, subtree: true });
+
+  // Pause early on SPA navigations so the old video does not keep playing while the next one is checked.
+  document.addEventListener('yt-navigate-start', () => {
+    if (filtering() && pageKind() === 'watch') { guarding = true; holdVideo(); }
+  });
 
   document.addEventListener('yt-navigate-finish', () => {
     reset();
