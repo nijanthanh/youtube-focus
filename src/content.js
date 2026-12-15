@@ -7,6 +7,8 @@
 
   const TILE_SELECTOR = [
     'ytd-video-renderer', 'ytd-compact-video-renderer', 'yt-lockup-view-model',
+    // "People also search for" carousel on search pages (found in real Chrome: it was never filtered).
+    'ytd-grid-video-renderer',
     // Shorts tiles (search results and sidebar); verified against the live DOM in the live test.
     'ytd-reel-item-renderer', 'ytm-shorts-lockup-view-model', 'ytm-shorts-lockup-view-model-v2',
   ].join(', ');
