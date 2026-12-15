@@ -131,7 +131,7 @@
     btn = document.createElement('button');
     btn.id = 'yf-btn';
     btn.title = 'Videos hidden by YouTube Focus';
-    btn.innerHTML = '<span aria-hidden="true">🎯</span><span id="yf-count">0</span><span id="yf-warn" hidden>⚠️</span>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><span id="yf-count">0</span><span id="yf-warn" hidden>!</span>';
     btn.addEventListener('click', () => {
       const p = document.getElementById('yf-panel');
       p.hidden = !p.hidden;

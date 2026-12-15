@@ -1,10 +1,17 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>YouTube Focus options</title>
-<style>body { font: 14px system-ui, sans-serif; max-width: 480px; margin: 24px; } input { width: 100%; margin: 6px 0; }</style>
-<h2>YouTube Focus</h2>
-<p>Paste your TypeSafe (Jev) API key. It is stored only in this browser and used only by the extension's background worker.</p>
-<input id="key" type="password" autocomplete="off" placeholder="API key">
-<button id="save">Save and check</button>
-<p id="status"></p>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="options.css">
+<main>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#e551ba" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#e551ba" stroke="none"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg> YouTube Focus</div>
+  <h1>Settings</h1>
+  <p class="muted lead">Powered by Jev, TypeSafe's System One model. Focus mode checks your topic and hides videos that aren't related to it.</p>
+  <section class="card">
+    <div class="eyebrow">TypeSafe API key</div>
+    <p class="muted">Create one in the TypeSafe console under API Keys. It is stored only in this browser and used only by the extension's background worker.</p>
+    <input id="key" type="password" autocomplete="off" placeholder="API key">
+    <div class="row"><button id="save">Save and check</button><p id="status" class="status"></p></div>
+  </section>
+</main>
 <script src="options.js" type="module"></script>

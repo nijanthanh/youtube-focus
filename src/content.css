@@ -6,22 +6,25 @@ html[data-yf-focus] ytd-browse[page-subtype="home"]::before {
 /* Tiles Jev judged unrelated. Pending and errored tiles stay visible (fail open). */
 [data-yf="hidden"] { display: none !important; }
 
-#yf-btn { position: relative; width: 40px; height: 40px; border: 0; border-radius: 50%; margin-right: 8px; cursor: pointer;
-  background: transparent; color: var(--yt-spec-text-primary, #0f0f0f); font-size: 18px; }
+#yf-btn { position: relative; width: 40px; height: 40px; border: 0; border-radius: 50%; margin-right: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--yt-spec-text-primary, #0f0f0f); }
 #yf-btn:hover { background: rgba(128,128,128,.2); }
 #yf-btn.yf-floating { position: fixed; top: 8px; right: 140px; z-index: 2147483000; }
-#yf-count { position: absolute; top: 2px; right: 0; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #cc0000; color: #fff; font: 600 11px/16px Roboto, Arial, sans-serif; }
-#yf-warn { position: absolute; bottom: 0; right: 0; font-size: 12px; }
-#yf-panel { position: fixed; top: 56px; right: 16px; width: 360px; max-height: 70vh; overflow: auto; z-index: 2147483000;
-  background: var(--yt-spec-base-background, #fff); color: var(--yt-spec-text-primary, #0f0f0f); border: 1px solid rgba(128,128,128,.4);
-  border-radius: 12px; padding: 12px; font: 14px Roboto, Arial, sans-serif; box-shadow: 0 4px 24px rgba(0,0,0,.3); }
+#yf-count { position: absolute; top: 1px; right: -2px; min-width: 16px; padding: 0 4px; background: #e551ba; color: #fff; font: 600 10px/16px ui-monospace, Menlo, Consolas, monospace; text-align: center; }
+#yf-warn { position: absolute; bottom: 1px; right: -2px; width: 14px; height: 14px; background: #ffb454; color: #1d191c; font: 700 10px/14px ui-monospace, Menlo, Consolas, monospace; text-align: center; }
+#yf-panel { position: fixed; top: 56px; right: 16px; width: 380px; max-height: 70vh; overflow: auto; z-index: 2147483000;
+  background: #0d0b0d; color: #f5f3f5; border: 1px solid #2c272b; border-top: 3px solid #e551ba;
+  padding: 4px 14px 10px; font: 14px/1.45 Inter, -apple-system, "Segoe UI", system-ui, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
 #yf-panel[hidden] { display: none; }
-#yf-panel .yf-warn-msg { background: #fff3cd; color: #5c4400; padding: 8px; border-radius: 8px; margin-bottom: 8px; }
-#yf-panel .yf-warn-msg a { color: inherit; text-decoration: underline; cursor: pointer; }
-#yf-panel .yf-item { display: flex; gap: 8px; padding: 6px 0; text-decoration: none; color: inherit; }
-#yf-panel .yf-item img { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; background: #888; flex: none; }
+#yf-panel::before { content: "Hidden by focus mode"; display: block; padding: 10px 0 8px; margin-bottom: 4px; border-bottom: 1px solid #2c272b;
+  font: 11px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: #a5a0a4; }
+#yf-panel .yf-warn-msg { background: #26212a; border-left: 3px solid #ffb454; color: #f5f3f5; padding: 8px 10px; margin: 8px 0; font-size: 13px; }
+#yf-panel .yf-warn-msg a { color: #e551ba; text-decoration: underline; cursor: pointer; }
+#yf-panel .yf-item { display: flex; gap: 10px; padding: 8px 0; text-decoration: none; color: inherit; border-bottom: 1px solid #1d191c; }
+#yf-panel .yf-item:hover .yf-title { color: #e551ba; }
+#yf-panel .yf-item img { width: 120px; height: 68px; object-fit: cover; background: #1d191c; flex: none; }
 #yf-panel .yf-title { font-weight: 500; }
-#yf-panel .yf-channel { font-size: 12px; opacity: .7; }
+#yf-panel .yf-channel { font-size: 12px; color: #a5a0a4; }
 
 /* Ads are hidden outright in focus mode: no Jev call needed. */
 html[data-yf-focus] ytd-ad-slot-renderer,

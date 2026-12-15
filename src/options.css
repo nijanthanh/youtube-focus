@@ -1,0 +1,6 @@
+main { max-width: 520px; margin: 0 auto; padding: 56px 24px; }
+h1 { font-size: 40px; line-height: 1.1; margin: 28px 0 12px; }
+.lead { margin: 0 0 28px; font-size: 15px; }
+.card p { margin: 8px 0 14px; }
+.row { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.row .status { margin: 0; }
