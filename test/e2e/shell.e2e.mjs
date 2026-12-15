@@ -82,6 +82,8 @@ await step('Change topic re-gates youtube', async () => {
 await step('focus off removes the gate', async () => {
   await popup.reload(); await popup.uncheck('#focus');
   await popup.waitForFunction(() => !document.getElementById('focus').checked);
+  // the checkbox flips before the service worker has removed the gate rule: wait for the rule to go
+  await popup.waitForFunction(async () => (await chrome.declarativeNetRequest.getDynamicRules()).length === 0);
   await yt.goto('https://www.youtube.com/'); assert.equal(yt.url(), 'https://www.youtube.com/');
 });
 
