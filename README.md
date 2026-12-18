@@ -6,6 +6,8 @@ An MVP Chrome extension, loosely inspired by RescueTime, that keeps YouTube on-t
 
 [![Watch the walkthrough video](https://img.youtube.com/vi/H2jOO21O0lc/maxresdefault.jpg)](https://youtu.be/H2jOO21O0lc)
 
+[https://youtu.be/H2jOO21O0lc](https://youtu.be/H2jOO21O0lc)
+
 ## What it does
 
 - **Focus mode toggle.** Turn focus mode on or off from the extension popup.
