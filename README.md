@@ -4,7 +4,7 @@ An MVP Chrome extension, loosely inspired by RescueTime, that keeps YouTube on-t
 
 ## Demo
 
-[Watch the walkthrough video](docs/demo.mp4) (GitHub plays it in the file viewer).
+[![Watch the walkthrough video](https://img.youtube.com/vi/H2jOO21O0lc/maxresdefault.jpg)](https://youtu.be/H2jOO21O0lc)
 
 ## What it does
 
