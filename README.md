@@ -2,6 +2,10 @@
 
 An MVP Chrome extension, loosely inspired by RescueTime, that keeps YouTube on-topic while you're trying to focus.
 
+## Demo
+
+[Watch the walkthrough video](docs/demo.mp4) (GitHub plays it in the file viewer).
+
 ## What it does
 
 - **Focus mode toggle.** Turn focus mode on or off from the extension popup.
